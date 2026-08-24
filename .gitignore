@@ -1,0 +1,100 @@
+# =============================================================================
+# TalentLens — 开源仓库忽略规则
+# 原则：密钥、本地运行时数据、依赖缓存不入库；samples/ 虚构样例可提交。
+# =============================================================================
+
+# --- 环境与密钥 ---
+.env
+.env.*
+!.env.example
+.env.local
+.env.*.local
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+pip-wheel-metadata/
+.pytype/
+dmypy.json
+
+# --- 虚拟环境 ---
+.venv/
+venv/
+env/
+.uv/
+
+# --- 测试与覆盖率 ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# --- 日志 ---
+*.log
+logs/
+
+# --- 操作系统 ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.stackdump
+
+# --- IDE / 编辑器 ---
+.idea/
+.vscode/
+*.swp
+*.swo
+*.iml
+
+# --- Cursor / 本地 AI 工具（规则若需共享可单独提交 .cursor/rules/）---
+.cursor/
+.ai/
+
+# --- 前端 ---
+node_modules/
+web/dist/
+web/.vite/
+web/*.tsbuildinfo
+.next/
+out/
+.turbo/
+
+# --- 本地上传与临时文件 ---
+tmp/
+temp/
+*.tmp
+uploads/
+
+# --- 本地简历（CLI 测试用 PDF/DOCX 放仓库外或本机根目录）---
+/*.pdf
+/*.docx
+*.pdf
+*.docx
+!samples/**
+
+# --- SQLite（HTTP 降级库在 data/http/，此处兜底其它路径）---
+*.sqlite3
+*.sqlite
+
+# --- 运行时数据（保留目录结构与 .gitkeep）---
+/data/sessions/*.json
+!/data/sessions/.gitkeep
+
+/data/http/*
+!/data/http/.gitkeep
+
+/data/rag/chroma/*
+!/data/rag/chroma/.gitkeep

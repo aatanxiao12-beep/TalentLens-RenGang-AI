@@ -1,0 +1,30 @@
+# TalentLens 运行时依赖（pip install -r requirements.txt）
+# import 名 → PyPI 包名对照见行尾注释
+
+# HTTP API
+fastapi
+uvicorn
+python-multipart          # FastAPI UploadFile / multipart
+httpx                     # RAG Embedding、讯飞 IST、测试 Client
+
+# 领域模型与编排
+pydantic>=2.0
+langgraph                 # 面试图；会拉 langchain-core 等传递依赖
+openai                    # LLM Chat Completions 兼容网关
+
+# 持久化
+sqlalchemy
+pymysql                   # 可选 MySQL；不配 MYSQL_PASSWORD 时走 SQLite
+
+# 认证
+PyJWT                     # import jwt
+
+# 简历解析
+pymupdf                   # import pymupdf（PDF）
+python-docx               # import docx（Word）
+
+# 语音（讯飞 IAT 流式）
+websockets
+
+# RAG（代码会 import chromadb；RAG_ENABLED=false 仍装包，只是不调用）
+chromadb

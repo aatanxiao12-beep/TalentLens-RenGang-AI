@@ -1,0 +1,1 @@
+# HTTP SQLite 落盘目录（未配 MYSQL_PASSWORD 时）。库文件不入库，见 .gitignore。

@@ -1,0 +1,8 @@
+{
+  "include": ["src", "tests"],
+  "extraPaths": [".", ".venv/Lib/site-packages"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.13",
+  "pythonPlatform": "Windows"
+}

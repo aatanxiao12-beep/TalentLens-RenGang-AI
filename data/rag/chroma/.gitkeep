@@ -1,0 +1,1 @@
+# RAG 向量库目录。运行 python -m src.rag.build_index 重建；内容不入库。
