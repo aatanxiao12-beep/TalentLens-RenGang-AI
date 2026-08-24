@@ -1,5 +1,3 @@
-
-
 # 🎯 TalentLens
 
 [Python](https://www.python.org/)
@@ -15,27 +13,17 @@
 
 **[产品预览](#-产品预览)** · **[功能特性](#-功能特性)** · **[快速开始](#-快速开始)** · **[配置说明](#️-配置说明)** · **[API 概览](#-api-概览)** · **[项目结构](#-项目结构)**
 
-
-
 ---
-
-
 
 ## 🖥️ 产品预览
 
-> 将截图放入 `[docs/screenshots/](docs/screenshots/)` 后，下方图片会自动在 GitHub 上展示。  
-> 建议宽度 1200px 左右，PNG 或 WebP。
-
-
 | 登录 / 开发者模式 | 开场准备（简历 · 岗位 · 对照） |
-| ---------- | ------------------ |
-| 登录页        | 开场准备               |
-
-
+| :---: | :---: |
+| ![登录页](docs/screenshots/login.png) | ![开场准备](docs/screenshots/prepare.png) |
 
 | 智能面试（基础 + 情景综合） | 总结报告（雷达 · 匹配等级 · 建议） |
-| --------------- | -------------------- |
-| 面试作答            | 总结报告                 |
+| :---: | :---: |
+| ![面试作答](docs/screenshots/interview.png) | ![总结报告](docs/screenshots/report.png) |
 
 
 ---
@@ -146,7 +134,7 @@ flowchart LR
 **1. 克隆并安装**
 
 ```bash
-git clone https://github.com/<your-org>/TalentLens.git
+git clone https://github.com/aatanxiao12-beep/TalentLens.git
 cd TalentLens
 
 pip install -r requirements.txt
@@ -414,25 +402,17 @@ python -m pytest -m live -q
 
 不能。HTTP 走 SQLite/MySQL；CLI 走 `data/sessions/*.json`，两套存储隔离。
 
-
-
 **不配 MySQL 能跑吗？**
 
 能。省略 `MYSQL_PASSWORD` 即可，数据落在 `data/http/talentlens.sqlite3`。
-
-
 
 **RAG 必须配吗？**
 
 不必须。默认关闭 RAG 仍可完成基础面试；开启后会在后半段增加「情景综合」检索题。
 
-
-
 **支持哪些 LLM？**
 
 凡支持 OpenAI Chat Completions 且能返回 JSON 的接口均可；需支持 `response_format: json_object` 时体验最佳。
-
-
 
 ---
 
@@ -454,9 +434,6 @@ MIT License — 详见 [LICENSE](LICENSE)（开源发布前请补充 LICENSE 文
 
 ---
 
-
-
 **如果 TalentLens 对你有帮助，欢迎 Star ⭐**
 
-[提交 Issue](https://github.com/<your-org>/TalentLens/issues) · [功能建议](https://github.com/<your-org>/TalentLens/discussions)
-
+[提交 Issue](https://github.com/aatanxiao12-beep/TalentLens/issues) · [功能建议](https://github.com/aatanxiao12-beep/TalentLens/discussions)
