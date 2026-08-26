@@ -1,0 +1,74 @@
+# =============================================================================
+# TalentLens：API + MySQL
+# 用法：
+#   1. cp .env.example .env   # 至少填 LLM_API_KEY、MYSQL_PASSWORD
+#   2. docker compose up --build
+#   3. 浏览器 / 前端访问 http://localhost:8000/health
+#
+# 说明：
+#   - MySQL 是独立容器，不是打进 API 镜像里的
+#   - compose 会强制 MYSQL_HOST=mysql（服务名），忽略 .env 里的 127.0.0.1
+#   - 表结构由 API 启动时自动 CREATE，无需手建表
+#   - 前端仍可本机：cd web && npm run dev（代理到 :8000）
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # MySQL 8：持久化卷 mysql_data；健康检查通过后再启动 api
+  # ---------------------------------------------------------------------------
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      # 与 .env 中 MYSQL_PASSWORD / MYSQL_DATABASE 对齐；root 用户供 API 连接
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中设置 MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-talentlens}
+    ports:
+      # 可选：宿主机工具连 localhost:3307；左边是宿主机端口（本机 3306 常被占用）
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # $$ 传给容器内 shell，读取容器环境变量 MYSQL_ROOT_PASSWORD
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "127.0.0.1",
+          "-uroot",
+          "-p$$MYSQL_ROOT_PASSWORD",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # 后端 API：构建仓库根目录 Dockerfile；单副本（会话锁为进程内）
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # 容器网络内用服务名访问 MySQL，不要用 127.0.0.1
+      MYSQL_HOST: mysql
+      MYSQL_PORT: ${MYSQL_PORT:-3306}
+      MYSQL_USER: ${MYSQL_USER:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-talentlens}
+      # 密码必须与 mysql 服务的 MYSQL_ROOT_PASSWORD 一致
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中设置 MYSQL_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  # MySQL 数据目录；docker compose down 不会删卷，down -v 才会清空
+  mysql_data:

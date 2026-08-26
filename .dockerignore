@@ -1,0 +1,62 @@
+# =============================================================================
+# 构建后端镜像时忽略的路径（减小上下文、加快 build、避免密钥进镜像）
+# =============================================================================
+
+# Git / IDE
+.git/
+.github/
+.cursor/
+.ai/
+.idea/
+.vscode/
+
+# 密钥与本地环境（运行时用 --env-file / compose env_file 注入）
+.env
+.env.*
+!.env.example
+
+# Python 虚拟环境与缓存
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# 前端（本 Dockerfile 只打后端；web 另做镜像）
+web/
+node_modules/
+
+# 运行时数据（容器内挂卷，不要打进镜像）
+data/http/
+data/sessions/*.json
+data/rag/chroma/
+*.sqlite3
+*.sqlite
+
+# 文档与截图（镜像运行不需要）
+docs/
+*.md
+!README.md
+
+# 本地杂项
+tmp/
+temp/
+*.tmp
+uploads/
+logs/
+*.log
+*.pdf
+*.docx
+Thumbs.db
+.DS_Store

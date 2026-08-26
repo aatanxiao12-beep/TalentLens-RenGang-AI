@@ -11,7 +11,7 @@
 
 *LLM-powered interview & job-fit assessment: resume/JD profiling, adaptive Q&A, scenario synthesis, competency report.*
 
-**[产品预览](#-产品预览)** · **[功能特性](#-功能特性)** · **[快速开始](#-快速开始)** · **[配置说明](#️-配置说明)** · **[API 概览](#-api-概览)** · **[项目结构](#-项目结构)**
+**[产品预览](#-产品预览)** · **[功能特性](#-功能特性)** · **[快速开始](#-快速开始)** · **[Docker 部署](#-docker-部署api--mysql)** · **[配置说明](#️-配置说明)** · **[API 概览](#-api-概览)** · **[项目结构](#-项目结构)**
 
 ---
 
@@ -123,13 +123,20 @@ flowchart LR
 
 ### 环境要求
 
-- Python **3.10+**
+- Python **3.10+**（本机跑 API 时）
 - Node.js **18+**（仅 Web 前端）
+- 或 **Docker Desktop**（用 compose 时不必本机装 Python / MySQL）
 - 任意 **OpenAI 兼容** LLM API Key（[DeepSeek](https://platform.deepseek.com) 为推荐默认）
 
 
 
-### 方式一：Web 工作台（推荐）
+### 方式零：Docker 部署（见下节）
+
+不想本机装 Python / MySQL 时，用 [Docker Compose](#-docker-部署api--mysql) 一键起 API + MySQL；前端仍可本机 Vite。
+
+
+
+### 方式一：Web 工作台（推荐本机开发）
 
 **1. 克隆并安装**
 
@@ -233,6 +240,105 @@ python -m src.rag.build_index --reset
 ```
 
 索引默认读取 `samples/rag/agent_handbook_chunks.jsonl`，向量库落在 `data/rag/chroma/`。
+
+---
+
+
+
+## 🐳 Docker 部署（API + MySQL）
+
+用仓库根目录的 `Dockerfile` + `docker-compose.yml` 启动后端与数据库。  
+**不必**本机安装 Python / MySQL；**前端**仍建议本机 `web/`（Vite 开发服务器代理到 `:8000`）。
+
+### 前置
+
+- 安装 [Docker Desktop](https://www.docker.com/products/docker-desktop/)（含 `docker compose`）
+- 仓库根目录准备 `.env`（密钥不进镜像，启动时注入）
+
+### 一键启动
+
+```bash
+git clone https://github.com/aatanxiao12-beep/TalentLens.git
+cd TalentLens
+
+cp .env.example .env
+# 编辑 .env，至少填写：
+#   LLM_API_KEY=你的密钥
+#   MYSQL_PASSWORD=任意非空密码   # 同时作为容器内 MySQL root 密码
+
+docker compose up --build
+```
+
+首次会拉取 `mysql:8.4`、构建 `talentlens-api`，并初始化数据卷（约 1～2 分钟）。就绪后：
+
+| 入口 | 地址 |
+| ---- | ---- |
+| 健康检查 | [http://localhost:8000/health](http://localhost:8000/health) |
+| HTTP API | `http://localhost:8000/api/...` |
+| 宿主机连 MySQL（可选，Navicat 等） | `localhost:3307`（映射到容器内 `3306`） |
+
+另开终端起前端：
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+浏览器打开 [http://127.0.0.1:5173](http://127.0.0.1:5173)。
+
+### 环境变量如何进入容器
+
+- `env_file: .env`：把根目录 `.env` 注入 `api` 容器（等价于 `docker run --env-file`）
+- compose 再覆盖：`MYSQL_HOST=mysql`（**服务名**，不是 `127.0.0.1`）
+- `.env` 被 `.dockerignore` 排除，**不会**打进镜像；改 `.env` 后需重启容器生效
+
+### 架构示意
+
+```text
+浏览器 / Vite (宿主机 :5173)
+        │  代理 /api → localhost:8000
+        ▼
+api 容器 (:8000)  ←── ports "8000:8000"
+        │  MYSQL_HOST=mysql
+        ▼
+mysql 容器 (:3306)  ←── 卷 mysql_data → /var/lib/mysql
+        ▲
+        └── 可选：宿主机 localhost:3307 → 容器 3306
+```
+
+- API 与 MySQL 在同一 compose 网络内通信，**不经过**宿主机 `3307`
+- 本机若已占用 `3306`，宿主机映射已改为 `3307`，避免端口冲突
+- 表结构由 API 启动时自动 `CREATE`，无需手建表
+
+### 常用命令
+
+```bash
+docker compose up --build    # 构建（有改动时）并前台启动
+docker compose up -d         # 后台启动（镜像已有时可省略 --build）
+docker compose logs -f api   # 跟 API 日志
+docker compose stop          # 停止容器，保留容器与数据卷
+docker compose start         # 再次启动已 stop 的容器
+docker compose down          # 停止并删除容器/网络；保留 mysql_data 卷
+docker compose down -v       # 同上并删除卷（库数据清空）
+```
+
+**是否要重新 `--build`？**
+
+| 改动内容 | 是否需要 `--build` |
+| -------- | ------------------ |
+| 仅改 `.env` | 否，`down` 后再 `up`（或 `restart`）即可 |
+| 改 `src/`、`requirements.txt`、`Dockerfile` | 是，`docker compose up --build` |
+| 未改代码，只重启 | 否，`docker compose up` / `start` |
+
+### 单独构建 / 运行 API 镜像（可选）
+
+```bash
+docker build -t talentlens-api .
+docker run --rm -p 8000:8000 --env-file .env talentlens-api
+```
+
+无 compose 时需自备可达的 MySQL，并在 `.env` 中配置 `MYSQL_HOST` 等；未配 `MYSQL_PASSWORD` 时 API 会降级为容器内 SQLite（需自行挂卷持久化 `data/http`）。
 
 ---
 
@@ -354,7 +460,7 @@ MYSQL_PASSWORD=你的密码
 ```text
 TalentLens/
 ├── config/api.toml          # HTTP 监听、CORS、面试默认时长
-├── docs/screenshots/        # README 产品截图（自行添加）
+├── docs/screenshots/        # README 产品截图
 ├── samples/                 # 虚构 JD、RAG 手册切片
 ├── src/
 │   ├── api/                 # FastAPI、用户、解析稿、面试 HTTP
@@ -369,6 +475,9 @@ TalentLens/
 │   └── prompts/             # 各 Agent Prompt（单版本）
 ├── web/                     # Vite 前端
 ├── tests/                   # pytest
+├── Dockerfile               # API 镜像
+├── docker-compose.yml       # API + MySQL
+├── .dockerignore
 ├── requirements.txt
 └── requirements-dev.txt     # 含 pytest
 ```
@@ -404,7 +513,12 @@ python -m pytest -m live -q
 
 **不配 MySQL 能跑吗？**
 
-能。省略 `MYSQL_PASSWORD` 即可，数据落在 `data/http/talentlens.sqlite3`。
+能（本机直接跑 API 时）。省略 `MYSQL_PASSWORD` 即可，数据落在 `data/http/talentlens.sqlite3`。  
+`docker compose` 场景下 **必须**设置 `MYSQL_PASSWORD`（会起独立 MySQL 容器）。
+
+**Docker 起的库和本机 MySQL 是同一个吗？**
+
+不是。compose 使用独立容器与卷 `mysql_data`；宿主机工具请连 `localhost:3307`，不要连本机原有的 `3306`。
 
 **RAG 必须配吗？**
 
